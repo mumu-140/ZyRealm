@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06T04:15:05.869Z",
+  "updatedAt": "2026-12-06T04:34:23.090Z",
   "repository": {
     "github": "mumu-140/ZyRealm",
     "canonicalPath": "/home/yangs/API/ZyRealm",
@@ -38,7 +38,7 @@
       "http://127.0.0.1:35276/",
       "http://222.28.118.57:35276/"
     ],
-    "rollbackSnapshot": "/home/yangs/API/ZyRealm-data/backups/pre-v0.11.0-mumu.14-cutover-20260930T143504Z",
+    "rollbackSnapshot": "/home/yangs/API/ZyRealm-data/backups/current-v0.11.0-mumu.14-20261206",
     "publicEntrypoint": {
       "hostname": "octopus.muaiword.com",
       "switchScript": "/home/yangs/software/cloudflared/cf-zyrealm",
@@ -49,8 +49,8 @@
   "rollback": {
     "available": false,
     "container": "zyrealm-rollback-v0.11.0-mumu.13",
-    "snapshot": "/home/yangs/API/ZyRealm-data/backups/pre-v0.11.0-mumu.14-cutover-20260930T143504Z",
-    "note": "Reconciled against the running production container on 2026-12-06: the named prebuilt rollback container does not exist. The previous v0.11.0-mumu.13 Docker image and historical cutover snapshot directory remain on disk, but instant rollback is NOT available. The rollback.container field is the historical expected name, not an existing Docker container. Manual recovery requires separate snapshot/integrity validation, refreshed production-data backup, and approved maintenance."
+    "snapshot": "/home/yangs/API/ZyRealm-data/backups/current-v0.11.0-mumu.14-20261206",
+    "note": "Current-version recovery baseline: a verified SQLite online Backup API snapshot of running v0.11.0-mumu.14 was created 2026-12-06, with quick_check=ok, schema equivalence and SHA-256 evidence. Previous-version images v0.11.0-mumu.12/.13 and historical September full database payloads are approved for exact retirement; inspect their actual presence after the cleanup task. No prebuilt rollback container exists; rollback.available=false. This is not an immediate previous-release rollback. The original September cutover evidence is preserved separately in deployments/. Verify data and prepare a fresh rollback chain before any future deployment."
   },
   "cutover": {
     "runId": "cutover-v0.11.0-mumu.14-20260930T143504Z",
