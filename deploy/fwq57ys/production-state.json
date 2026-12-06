@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-09-30T15:02:55.637896Z",
+  "updatedAt": "2026-12-06T04:15:05.869Z",
   "repository": {
     "github": "mumu-140/ZyRealm",
     "canonicalPath": "/home/yangs/API/ZyRealm",
@@ -19,7 +19,7 @@
       "id": "5bfdde72588ad2bd2ae1b48998f88bb64e1504c926badeabe03a1c9a59a7fdb9",
       "image": "ghcr.io/mumu-140/zyrealm:v0.11.0-mumu.14",
       "imageId": "sha256:6302dd8c29cd503ea5caf66f7a769afaa5c39c27b2651f6cedec3a39efc4b4ad",
-      "startedAt": "2026-09-30T14:57:20.179817168Z",
+      "startedAt": "2026-11-25T10:26:02.001298073Z",
       "networkMode": "host",
       "restartCount": 0,
       "dataMount": {
@@ -47,10 +47,10 @@
     }
   },
   "rollback": {
-    "available": true,
+    "available": false,
     "container": "zyrealm-rollback-v0.11.0-mumu.13",
     "snapshot": "/home/yangs/API/ZyRealm-data/backups/pre-v0.11.0-mumu.14-cutover-20260930T143504Z",
-    "note": "Prebuilt rollback container zyrealm-rollback-v0.11.0-mumu.13 created with verified image and current production data mount."
+    "note": "Reconciled against the running production container on 2026-12-06: the named prebuilt rollback container does not exist. The previous v0.11.0-mumu.13 Docker image and historical cutover snapshot directory remain on disk, but instant rollback is NOT available. The rollback.container field is the historical expected name, not an existing Docker container. Manual recovery requires separate snapshot/integrity validation, refreshed production-data backup, and approved maintenance."
   },
   "cutover": {
     "runId": "cutover-v0.11.0-mumu.14-20260930T143504Z",
