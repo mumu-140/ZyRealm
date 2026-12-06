@@ -65,10 +65,10 @@ scripts/check-governance.sh --live
 
 ## 当前基线与不变量
 
-项目/仓库身份与 live 运行镜像必须分开理解：GitHub 与新发布镜像命名空间已经统一为
-`mumu-140/ZyRealm` / `ghcr.io/mumu-140/zyrealm`；如果当前生产仍运行历史
-`octopus-concurrency` 镜像，则继续以 `production-state.json` 和实时 inspect 为准，
-直到下一次明确获批的发布/切换。治理整理不得伪造一次部署。
+项目/仓库身份与 live 运行镜像必须分开理解：GitHub 和 GHCR 的受管命名空间分别为
+`mumu-140/ZyRealm` 与 `ghcr.io/mumu-140/zyrealm`；实际正在运行哪个发布版本，
+只看 `production-state.json` 与 `docker inspect zyrealm`。
+历史命名空间仅供追溯，不可作为新的生产部署来源。
 
 运行指纹（版本、应用源码、image ID、容器 ID、StartedAt、restart count、回滚快照路径）只读
 `deploy/fwq57ys/production-state.json` 与实时 `docker inspect`，本手册不复制这些数值。以下是
@@ -81,9 +81,10 @@ scripts/check-governance.sh --live
 | 数据挂载 | `/home/yangs/API/ZyRealm-data/data:/app/data` 读写，且只挂给生产容器 |
 | 镜像引用 | `ghcr.io/mumu-140/zyrealm:v<major>.<minor>.<patch>-mumu.<revision>`，Compose `pull_policy: never`，切换前显式拉取并核对 image ID |
 | Compose | 受管 `deploy/fwq57ys/compose.yaml` 与生产副本 `/home/yangs/API/ZyRealm-data/docker-compose.yml` 逐字一致 |
-| 公网入口 | `https://octopus.muaiword.com`（Cloudflare Tunnel → caddy-gateway `127.0.0.1:27057` → `35276`）；常态关闭，用时经 fwq57ys `/home/yangs/software/cloudflared/cf-zyrealm on|off` 开关 |
+| 公网入口（当前退役） | 原 Cloudflare Tunnel / DNS 入口已退役，旧切换脚本不存在；禁止使用历史域名或旧开关作为现行操作。只有重新评估公网暴露、反代及权限并获授权后才可建立新的入口；既有本机、校园网与私网接入独立核验。 |
 | 时区 | 镜像内 `TZ=Asia/Shanghai`，决定小时级统计分桶时区，不得删除 |
-| 回滚网 | 本机保留上一验证版本镜像 + 切换前预建 `zyrealm-rollback-<上一版本>`（`--restart no`，`Created` 不启动）+ 快照目录 `/home/yangs/API/ZyRealm-data/backups/pre-<新版本>-cutover-<UTC 时间戳>/`（含 `data.db`、`config.json`、切换前后 Compose、旧状态清单、旧容器 inspect） |
+| 下一次发布前的回滚要求 | 发布之前必须取得上一验证版本的镜像、预建并核验 `zyrealm-rollback-<上一版本>`（`--restart no`，`Created` 不启动），并创建经验证的切换前快照；缺任何一项均不得切换。当前不得假定这些旧版回滚资源存在。 |
+| 当前版本恢复快照 | 以状态清单 `production.rollbackSnapshot` 指向的 `data.db` 及 `backup-manifest.txt`/校验清单为准。当前备份支持当前版本数据恢复，不代表具备上一版本的立即回滚；`rollback.available` 与实际 Docker 资源必须分别核对。 |
 | 部署证据 | `/home/yangs/API/ZyRealm-data/deployments/<run-id>/`：日志、PID、阶段状态、快照校验、前后 inspect |
 
 切换只走脱离会话的后台任务，固定顺序：在线快照 → 预建回滚容器 → `stop -t 30` → 受管 Compose
@@ -91,12 +92,34 @@ scripts/check-governance.sh --live
 日志无 panic/FATAL → live `quick_check`。正常中断时间为秒级；镜像 `commit` 标签是 7 位短 SHA，
 容器启动横幅同时打印 `Version` 和 `Commit`，两者是核对「跑的是不是这份源码」的第一手证据。
 
-回滚路径有两条，优先第一条：一是直接 `docker start` 切换前预建的 `zyrealm-rollback-<上一版本>`
-容器（本机仍有上一版本镜像，无需拉取）；二是从 GHCR 重新拉取目标版本镜像，再配合切换前快照
-恢复数据。任何切换都不得删除生产容器和生产 SQLite。
+回滚路径必须在下一次发布前实测：首选已预建并核验的上一版本回滚容器；如不存在，
+只有在目标镜像可获取、数据迁移兼容性明确且拥有可用快照时才能单独设计恢复方案。
+`rollback.available=false` 时不得执行历史 `docker start zyrealm-rollback-…` 命令，
+也不得把当前版本数据库快照误当作上一版本镜像与配置的快速回滚。
+任何切换都不得删除生产容器和生产 SQLite。
 
 三维小时统计（模型 / 最终渠道 / 请求分组）必须逐项对账成功、失败、输入/输出 Token 和费用，
 coverage 必须为 `completed`；30 天或累计查询超出可回填历史时，Web 必须明确显示部分覆盖。
+
+### 出站代理与渠道语义
+
+ZyRealm 在 `host` 网络模式下可使用宿主本地 HTTP 代理，但容器采用 Host 网络
+**不代表自动代理所有请求**。HTTP 客户端与数据库渠道配置决定实际出口：
+
+- `Direct` 渠道显式不使用代理（`Transport.Proxy = nil`），只设置容器 `HTTP_PROXY`/`HTTPS_PROXY` 不能改变它；
+- `System` 渠道使用应用配置的系统代理（数据库 `settings.proxy_url`），实际地址须只读核对；
+- `Pool` 渠道根据 `proxy_configurations` 中选定的代理配置出站。非 WARP 的 38901 HTTP 代理与 WARP 的 38902 是不同出口，且不构成自动故障切换。
+
+渠道数和代理池配置都可能在运行中由管理员调整。不要从历史任务记录推算当前 Direct 数量，
+更不能为修复文档而直接修改生产 SQLite。当前值可这样只读核验：
+
+```bash
+sqlite3 -readonly /home/yangs/API/ZyRealm-data/data/data.db   'SELECT proxy_mode, enabled, COUNT(*) FROM channels GROUP BY proxy_mode, enabled ORDER BY 1, 2;'
+```
+
+要调整渠道代理模式，应先备份配置、评估目标供应商可达性，通过受管应用 API 逐项变更并
+记录原始 ID/模式以便恢复；不要经 Docker daemon 配置或宿主透明路由强行代替应用代理。
+任何经 SSH 借网的 HTTP 出口都有隧道掉线风险，不能仅凭接口或模型列表 200 断定所有上游可用。
 
 ## 镜像与源码选择
 
@@ -190,7 +213,10 @@ sha256sum "$SNAPSHOT_DB"
 
 `SELECT COUNT(*) FROM sqlite_schema` 使只读事务发生实际读取并固定 WAL 快照。只写 `BEGIN`
 但没有实际读取时，外部持续写入可能让 `.backup` 从头重启。备份前至少预留“数据库大小 +
-5 GiB”，备份后记录字节数、SHA-256、`quick_check`，并保存：
+5 GiB”，备份后记录字节数、SHA-256、`quick_check`。验证结构时比较实际 `sqlite_schema` 对象，
+**不得把源库与 Backup API 目标库 `PRAGMA schema_version` 必须相同当作完整性门禁**：
+目标库的 schema cookie 可能不同，即使完整 `quick_check=ok`、schema 对象一致。
+校验完成后另保留独立可读的备份清单，并保存：
 
 - 切换前/目标 Compose；
 - 切换前状态清单；
@@ -198,9 +224,13 @@ sha256sum "$SNAPSHOT_DB"
 - 旧/新容器和镜像 inspect；
 - 状态、日志和回滚名称。
 
-快照目录权限设为 700，凭据不写日志。自动回滚默认只恢复旧应用容器和声明；数据库文件恢复
-属于独立高风险操作，不能在新旧进程仍打开数据库时自动覆盖。涉及非向后兼容迁移时，必须在
-候选阶段证明旧应用可读新 schema，或另写明确的数据回退方案。
+快照目录权限设为 700，凭据不写日志。生产控制面 `backups/do-backup.sh` 是历史脚本，
+其中写死的旧路径已退役；**禁止按旧脚本直接创建/覆盖备份**，改用本节经审查的在线 Backup API 流程
+和每次任务的唯一目标目录。仅保留审计文件而没有 `data.db` 的历史目录不再是恢复快照。
+
+自动回滚默认只恢复旧应用容器和声明；数据库文件恢复属于独立高风险操作，不能在新旧进程
+仍打开数据库时自动覆盖。涉及非向后兼容迁移时，必须在候选阶段证明旧应用可读新 schema，
+或另写明确的数据回退方案。
 
 ## 生产切换
 
@@ -236,7 +266,8 @@ Release 成功不等于部署授权。只有明确维护窗口、候选全部通
 
 1. 容器运行且 ID、image ID、Config.Image、StartedAt 与状态清单一致；
 2. `network_mode=host`，数据挂载精确为生产目录，`restart=0`；
-3. 本机 `127.0.0.1:35276` 和独立公网入口均返回 200；
+3. 本机 `127.0.0.1:35276` 与当前实际配置、可达的第二入口分别通过核验；
+   已退役的旧公网域名不参与就绪门禁，也不能以缺失的旧切换脚本恢复；
 4. SQLite `quick_check=ok`，受影响迁移/统计/价格对账通过；
 5. 最近日志无 panic、FATAL 和本次缺陷特征；
 6. 生产 Compose 副本与受管 Compose 逐字一致；
@@ -245,9 +276,11 @@ Release 成功不等于部署授权。只有明确维护窗口、候选全部通
 9. 回滚容器和快照真实存在，候选与临时资源已精确清理。
 
 回滚也属于生产生命周期操作，只能由独立后台任务执行，不得复制旧文档里的前台 Docker 命令。
-正式回滚点由状态清单的 `rollbackSnapshot` 指向的切换快照目录（含 `data.db`、`config.json`、
-切换前后 Compose 副本、旧状态清单和旧容器 inspect）加上一版本镜像共同构成，快照目录内容清单
-见 §数据备份。其他机器上的历史小型数据副本都不是热备，也不是受支持的回滚版本。
+状态清单 `production.rollbackSnapshot` 是**当前已验证恢复数据基线**的指针，不一定指向
+切换前旧版本快照。只有在下一次维护中建立上一版本镜像、预建回滚容器和兼容的切换前快照后，
+才具备上一版本的快速回滚。当前的旧版镜像与历史数据库负载已获批退役，不得按历史
+`pre-…-cutover` 路径直接恢复。历史部署记录仍供审计，只有配置/校验记录而无
+`data.db` 的目录不能作为恢复点。
 
 Compose 用 `com.docker.compose.*` 标签识别归属，被改名“挪开”的旧容器仍带这些标签，
 `docker compose up` 会重新认领并重建它。因此“改名保活”不是有效回滚手段，真正的回滚杠杆

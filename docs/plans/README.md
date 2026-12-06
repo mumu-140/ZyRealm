@@ -14,9 +14,9 @@ For any new task, resolve truth in this order:
 
 Older plans preserve design provenance. Baseline-specific words such as **current**, **next**, or **remaining** inside an older plan must not be treated as live execution status after later slices have merged.
 
-## Current verified adaptive-routing baseline
+## Historical adaptive-routing baseline (post-P5D2 audit)
 
-At the start of the post-P5D2 normalization audit:
+At the start of the post-P5D2 normalization audit (archived snapshot; not the current repository state):
 
 - `main`: `a487ffbadc2fbf8652f66e83891e7788173e15c3`;
 - P5D2: merged via PR #58;
@@ -27,7 +27,7 @@ The completed routing sequence is:
 
 `P4C circuit retirement -> P5A coordinator contract -> P5B WS effects -> P5C sidepath coordinator/trace -> P5D1 retry-directive authority -> P5D2 credential fairness`.
 
-## Current routing invariants
+## Routing invariants recorded at that audit
 
 - The legacy configurable Circuit Breaker is retired from active relay routing and settings.
 - Runtime eligibility is scoped to provider, provider × model, and credential state, with passive half-open recovery.
@@ -37,7 +37,7 @@ The completed routing sequence is:
 - Core HTTP has request-local provider/wire attempt budgets plus a bounded unknown-outcome replay allowance.
 - Provider and wire budget settings default to 20 and accept any positive administrator-defined integer.
 
-## Deliberately deferred semantic differences
+## Semantic differences deferred in that audit
 
 These are not cleanup defects and must not be changed under a normalization-only task:
 
@@ -54,11 +54,11 @@ These are not cleanup defects and must not be changed under a normalization-only
 
 Any future convergence of (1) or (2) requires a fresh source audit, RED/GREEN behavioral tests, and a separate PR.
 
-## Plan status map
+## Historical plan status map (at the normalization audit)
 
 | Document | Status | Use |
 | --- | --- | --- |
-| `2026-09-19-post-p5d2-repository-normalization-audit.md` | current task record | repository/document/governance normalization after P5D2 |
+| `2026-09-19-post-p5d2-repository-normalization-audit.md` | historical task record | repository/document/governance normalization after P5D2 |
 | `2026-09-17-p4c-circuit-retirement-plan.md` | completed historical slice | breaker retirement provenance |
 | `2026-09-18-p5a-attempt-coordinator-contract-plan.md` | completed historical slice | coordinator contract provenance |
 | `2026-09-18-p5b-ws-coordinator-effects-plan.md` | completed historical slice | WS effect migration provenance |

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-06T04:34:23.090Z",
+  "updatedAt": "2026-12-06T04:43:33.514Z",
   "repository": {
     "github": "mumu-140/ZyRealm",
     "canonicalPath": "/home/yangs/API/ZyRealm",
@@ -40,17 +40,19 @@
     ],
     "rollbackSnapshot": "/home/yangs/API/ZyRealm-data/backups/current-v0.11.0-mumu.14-20261206",
     "publicEntrypoint": {
-      "hostname": "octopus.muaiword.com",
-      "switchScript": "/home/yangs/software/cloudflared/cf-zyrealm",
-      "currentService": "http://127.0.0.1:27057",
-      "note": "ZyRealm public ingress switch; hostname remains as currently provisioned."
+      "hostname": "",
+      "switchScript": "",
+      "currentService": "",
+      "note": "Retired Cloudflare public ingress: old hostname, DNS route and switch helper are historical only. Verify private/campus endpoints live; re-enable public access only through a separately approved exposure review. Original retirement audit remains in fwq57 cloudflared backups.",
+      "enabled": false,
+      "status": "retired"
     }
   },
   "rollback": {
     "available": false,
     "container": "zyrealm-rollback-v0.11.0-mumu.13",
     "snapshot": "/home/yangs/API/ZyRealm-data/backups/current-v0.11.0-mumu.14-20261206",
-    "note": "Current-version recovery baseline: a verified SQLite online Backup API snapshot of running v0.11.0-mumu.14 was created 2026-12-06, with quick_check=ok, schema equivalence and SHA-256 evidence. Previous-version images v0.11.0-mumu.12/.13 and historical September full database payloads are approved for exact retirement; inspect their actual presence after the cleanup task. No prebuilt rollback container exists; rollback.available=false. This is not an immediate previous-release rollback. The original September cutover evidence is preserved separately in deployments/. Verify data and prepare a fresh rollback chain before any future deployment."
+    "note": "Current-version recovery baseline is the validated SQLite online backup referenced by rollback.snapshot / production.rollbackSnapshot. The two historical September SQLite payloads and unused previous images v0.11.0-mumu.12/.13 were explicitly retired after validation on 2026-12-06; their small audit records remain. No prebuilt previous-release rollback container exists and rollback.available=false. This snapshot does NOT supply immediate rollback to an old release. Before the next production cutover, build and verify a fresh recovery chain and off-host copy."
   },
   "cutover": {
     "runId": "cutover-v0.11.0-mumu.14-20260930T143504Z",
